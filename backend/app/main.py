@@ -15,6 +15,7 @@ from backend.app.core.logging_config import configure_logging
 from backend.app.services.hybrid_classifier import HybridClassifier
 from backend.app.api.classification import router as classification_router
 from backend.app.api.auth import router as auth_router
+from backend.app.api.admin import router as admin_router
 from backend.app.db.session import engine
 
 
@@ -84,13 +85,14 @@ app.add_middleware(
     ],
     allow_credentials=False,
     allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type"]
+    allow_headers=["Content-Type", "Authorization"]
 )
 
 
 # Register application routers.
 app.include_router(classification_router, prefix="/api")
 app.include_router(auth_router, prefix="/api")
+app.include_router(admin_router, prefix="/api")
 
 
 @app.get("/health")
