@@ -1,13 +1,26 @@
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from backend.app.db.session import get_db
-from backend.app.schemas.auth import RegisterRequest, UserResponse
+from backend.app.schemas.auth import (
+    RegisterRequest,
+    UserResponse,
+    LoginRequest,
+    TokenResponse
+)
 from backend.app.services.auth_service import (
     register_customer,
+    login_user,
     EmailAlreadyExistsError,
     CustomerRoleNotFoundError,
+    InvalidCredentialsError
 )
+
+
+logger = logging.getLogger(__name__)
+
 
 router = APIRouter(
     prefix="/auth",
@@ -15,6 +28,7 @@ router = APIRouter(
 )
 
 
+# Customer registration endpoint.
 @router.post(
     "/register",
     response_model=UserResponse,
@@ -37,4 +51,32 @@ def register(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Registration is currently unavailable"
+        )
+
+
+# User login endpoint.
+@router.post(
+    "/login",
+    response_model=TokenResponse,
+    status_code=status.HTTP_200_OK
+)
+def login(
+    payload: LoginRequest,
+    db: Session = Depends(get_db)
+):
+    try:
+        token = login_user(db, payload)
+
+        logger.info("User authentication successful")
+
+        return TokenResponse(access_token=token)
+
+    except InvalidCredentialsError:
+
+        logger.warning("User authentication failed: invalid credentials")
+
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid email or password",
+            headers={"WWW-Authenticate": "Bearer"}
         )
