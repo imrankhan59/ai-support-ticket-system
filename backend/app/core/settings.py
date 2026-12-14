@@ -42,6 +42,7 @@ class Settings(BaseSettings):
         default=30,
         ge=1
     )
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
 
     dataset_version: str = "v3"
 

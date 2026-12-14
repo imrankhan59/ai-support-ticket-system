@@ -1,5 +1,6 @@
 # Initialize FastAPI, manage model lifecycle, and register API routes.
 
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -10,14 +11,24 @@ from langfuse import get_client
 from sqlalchemy import text
 
 from backend.app.core.settings import settings
+from backend.app.core.logging_config import configure_logging
 from backend.app.services.hybrid_classifier import HybridClassifier
 from backend.app.api.classification import router as classification_router
 from backend.app.api.auth import router as auth_router
 from backend.app.db.session import engine
 
 
+# Initialize centralized logging.
+configure_logging()
+
+logger = logging.getLogger(__name__)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+
+    logger.info("Starting application: %s", settings.app_name)
+
     try:
         # Verify database connectivity before accepting requests.
         with engine.connect() as connection:
