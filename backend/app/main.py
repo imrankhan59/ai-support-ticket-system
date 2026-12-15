@@ -10,6 +10,13 @@ from fastapi.responses import JSONResponse
 from langfuse import get_client
 from sqlalchemy import text
 
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+
+from backend.app.core.rate_limiter import limiter
+from redis.exceptions import RedisError
+from limits.errors import StorageError
+
 from backend.app.core.settings import settings
 from backend.app.core.logging_config import configure_logging
 from backend.app.services.hybrid_classifier import HybridClassifier
@@ -53,6 +60,32 @@ app = FastAPI(
     version=settings.app_version,
     lifespan=lifespan
 )
+
+app.state.limiter = limiter
+
+app.add_exception_handler(
+    RateLimitExceeded,
+    _rate_limit_exceeded_handler
+)
+
+@app.exception_handler(RedisError)
+@app.exception_handler(StorageError)
+async def rate_limit_storage_exception_handler(
+    request: Request,
+    exc: Exception
+):
+    logger.error(
+        "Redis storage unavailable: path=%s, error_type=%s",
+        request.url.path,
+        type(exc).__name__
+    )
+
+    return JSONResponse(
+        status_code=503,
+        content={
+            "detail": "Service temporarily unavailable. Please try again later."
+        }
+    )
 
 
 # Prevent sensitive input from appearing in validation errors.

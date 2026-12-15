@@ -6,6 +6,7 @@ from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 from typing import Literal
+from urllib.parse import quote
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 BACKEND_ROOT = PROJECT_ROOT / "backend"
@@ -34,6 +35,15 @@ class Settings(BaseSettings):
     db_pool_timeout: int = Field(default=30, ge=1)
     db_connect_timeout: int = Field(default=5, ge=2)
     db_statement_timeout_ms: int = Field(default=10000, ge=1)
+
+    # Redis configuration
+    redis_host: str = "127.0.0.1"
+    redis_port: int = Field(default=6379, ge=1, le=65535)
+    redis_db: int = Field(default=0, ge=0)
+    redis_password: SecretStr
+
+    # Rate limiting configuration
+    login_rate_limit: str = "5/minute"
 
     # JWT authentication settings
     jwt_secret_key: SecretStr
@@ -93,6 +103,19 @@ class Settings(BaseSettings):
             host=self.postgres_host,
             port=self.postgres_port,
             database=self.postgres_db
+        )
+
+    @property
+    def redis_url(self) -> str:
+        password = quote(
+            self.redis_password.get_secret_value(),
+            safe=""
+        )
+
+        return (
+            f"redis://:{password}@"
+            f"{self.redis_host}:{self.redis_port}/"
+            f"{self.redis_db}"
         )
 
 

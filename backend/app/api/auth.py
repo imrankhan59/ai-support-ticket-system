@@ -1,9 +1,13 @@
 import logging
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 from backend.app.db.session import get_db
+
+from backend.app.core.rate_limiter import limiter
+from backend.app.core.settings import settings
+
 from backend.app.schemas.auth import (
     RegisterRequest,
     UserResponse,
@@ -54,13 +58,14 @@ def register(
         )
 
 
-# User login endpoint.
 @router.post(
     "/login",
     response_model=TokenResponse,
     status_code=status.HTTP_200_OK
 )
+@limiter.limit(settings.login_rate_limit)
 def login(
+    request: Request,
     payload: LoginRequest,
     db: Session = Depends(get_db)
 ):
@@ -72,8 +77,9 @@ def login(
         return TokenResponse(access_token=token)
 
     except InvalidCredentialsError:
-
-        logger.warning("User authentication failed: invalid credentials")
+        logger.warning(
+            "User authentication failed: invalid credentials"
+        )
 
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
