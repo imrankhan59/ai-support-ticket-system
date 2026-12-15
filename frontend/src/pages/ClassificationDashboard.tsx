@@ -1,13 +1,17 @@
-// Provide an employee interface for submitting and inspecting ticket classifications.
+// Provide an authenticated employee interface for submitting
+// and inspecting ticket classifications.
 
 import { useState } from "react";
 import type { FormEvent } from "react";
 
 import { classifyTicket } from "../services/classification";
 import type { ClassificationResponse } from "../types/classification";
+import { useAuth } from "../context/AuthContext";
 
 
 export default function ClassificationDashboard() {
+
+    const { accessToken } = useAuth();
 
     const [subject, setSubject] = useState("");
     const [description, setDescription] = useState("");
@@ -28,10 +32,18 @@ export default function ClassificationDashboard() {
         setResult(null);
 
         try {
-            const response = await classifyTicket({
-                subject,
-                description
-            });
+
+            if (!accessToken) {
+                throw new Error("Please log in first.");
+            }
+
+            const response = await classifyTicket(
+                {
+                    subject,
+                    description
+                },
+                accessToken
+            );
 
             setResult(response);
 
