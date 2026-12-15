@@ -3,11 +3,16 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import ClassificationDashboard from "./pages/ClassificationDashboard";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
+import AdminDashboard from "./pages/AdminDashboard";
+
 import ProtectedRoute from "./components/ProtectedRoute";
+import LogoutButton from "./components/LogoutButton";
 
 import "./App.css";
 
+
 function App() {
+
     return (
         <Routes>
 
@@ -34,7 +39,7 @@ function App() {
                 path="/admin"
                 element={
                     <ProtectedRoute allowedRoles={["admin"]}>
-                        <h1>Admin Dashboard</h1>
+                        <AdminDashboard />
                     </ProtectedRoute>
                 }
             />
@@ -43,6 +48,7 @@ function App() {
                 path="/chat"
                 element={
                     <ProtectedRoute allowedRoles={["customer"]}>
+                        <LogoutButton />
                         <h1>Customer Chat</h1>
                     </ProtectedRoute>
                 }

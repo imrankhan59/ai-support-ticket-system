@@ -3,15 +3,19 @@
 
 import { useState } from "react";
 import type { FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
 
 import { classifyTicket } from "../services/classification";
 import type { ClassificationResponse } from "../types/classification";
 import { useAuth } from "../context/AuthContext";
+import { AuthenticationError } from "../services/api";
+import LogoutButton from "../components/LogoutButton";
 
 
 export default function ClassificationDashboard() {
 
-    const { accessToken } = useAuth();
+    const { accessToken, logout } = useAuth();
+    const navigate = useNavigate();
 
     const [subject, setSubject] = useState("");
     const [description, setDescription] = useState("");
@@ -49,6 +53,12 @@ export default function ClassificationDashboard() {
 
         } catch (err) {
 
+            if (err instanceof AuthenticationError) {
+                logout();
+                navigate("/login", { replace: true });
+                return;
+            }
+
             setError(
                 err instanceof Error
                     ? err.message
@@ -64,6 +74,8 @@ export default function ClassificationDashboard() {
 
     return (
         <main className="dashboard">
+
+            <LogoutButton />
 
             <h1>CloudDesk Support Dashboard</h1>
             <p>AI Ticket Classification</p>
